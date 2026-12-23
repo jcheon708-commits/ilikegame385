@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>피부 보습 비교 측정 절차 시뮬레이터</title>
+<meta name="claude:search" content="환경, 부위 배치, 바르기, 닦기, 재기, 비교의 여섯 단계로 보습제 비교 측정 절차를 따라가는 3D 시뮬레이터. 규칙을 끄면 남는 의문을 보여주고 실험값에서 미도포 변화를 빼 본다.">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Pretendard,"Malgun Gothic","Apple SD Gothic Neo","Nanum Gothic",sans-serif;background:#262b31;color:#e9e6df;font-size:14px;overflow:hidden}
+#app{display:flex;flex-direction:column;height:100vh}
+#main{display:flex;flex:1;min-height:0}
+#steps{display:flex;gap:2px;background:#1c2025;padding:8px 10px;align-items:center}
+#steps button{flex:1}
+#panel{width:360px;overflow:auto;background:#f1eee7;color:#17191c;padding:16px 18px;line-height:1.55}
+#panel h2{margin:0 0 8px;font-size:20px}#panel p{margin:0 0 10px}
+#panel .if{border-left:3px solid #c8453a;padding-left:10px;color:#8a2f27}
+#panel label{display:flex;gap:8px;align-items:center;font-weight:700;margin:12px 0}
+#panel input[type=number]{width:80px;font:inherit;padding:3px}
+#panel table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin-bottom:8px}
+#panel td,#panel th{border-bottom:1px solid #cfcabf;padding:4px 2px;text-align:right}#panel td:first-child,#panel th:first-child{text-align:left}
+#panel small{color:#656b72;display:block}
+#panel button.b{background:#d6d1c6;color:#17191c}#panel button.b.on{background:#1f3a93;color:#fff}
+#view{position:relative;flex:1;min-width:0;min-height:0;background:radial-gradient(ellipse at 50% 35%,#4a535e,#262b31 75%)}
+#view canvas{display:block;position:absolute;left:0;top:0}
+#head{position:absolute;left:22px;top:16px;pointer-events:none}
+#head h1{margin:0 0 6px;font-size:19px;font-weight:700}
+#status{font-size:26px;font-weight:700}
+#nums{display:flex;gap:26px;margin-top:10px}
+#nums span{display:block;font-size:12px;color:#aab2bb}
+.val{font:700 24px Consolas,"Courier New",monospace}
+#desc{position:absolute;left:22px;bottom:12px;max-width:min(520px,60%);line-height:1.6;pointer-events:none}
+#cap{z-index:2;position:absolute;left:50%;bottom:8px;transform:translateX(-50%);display:none;width:min(640px,92%);background:rgba(20,23,27,.9);padding:10px 14px 12px;text-align:center}
+#cap b{display:block;font-size:19px;margin-bottom:4px}#cap p{margin:0;font-size:16px;color:#c9cfd6;min-height:22px}
+#pg{margin-top:8px;height:3px;background:#3a414a}#pg i{display:block;height:100%;background:#d9822b}#cap button{padding:3px 14px;font-size:13px}#no{display:inline-block;width:52px;font-size:13px;color:#aab2bb}
+#note{position:absolute;right:14px;bottom:10px;font-size:11px;color:#8d96a0}
+#chartbox{position:absolute;right:16px;top:16px;width:330px;background:#f1eee7;color:#111;padding:8px 6px 2px;display:none}
+#chartbox b{font-size:12px;padding-left:8px}#chart{width:100%;display:block}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#labels svg{position:absolute;inset:0;width:100%;height:100%}
+.tag{position:absolute;transform:translateY(-50%);pointer-events:auto;cursor:pointer;white-space:nowrap;border:0;background:rgba(28,32,37,.82);color:#e9e6df;font:inherit;padding:4px 6px;border-bottom:2px solid currentColor}
+.tag.on{background:#e9e6df;color:#1c2025}
+#bar{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 16px;padding:12px 18px 14px;background:#1c2025}
+.box>span,.box label span{display:block;font-size:12px;color:#aab2bb;margin-bottom:6px}
+button.b{font:inherit;color:#e9e6df;background:#343b43;border:0;padding:7px 13px;cursor:pointer;margin-right:2px}
+button.b:hover{background:#444d57}button.b.on{background:#e9e6df;color:#1c2025}
+#demo{background:#d9822b;color:#1c2025;font-weight:700}
+input[type=range]{width:140px;accent-color:#d9822b;display:block;height:30px}
+@media(max-width:760px){#main{flex-direction:column}#panel{width:auto;height:34vh;font-size:12px}#steps button{font-size:11px;padding:5px 2px}#nums{display:none}#cap{bottom:6px;padding:6px 8px}#cap b{font-size:15px}#cap p{font-size:12px}#cap div{margin-top:4px}#head h1{font-size:14px}#status{font-size:18px}.val{font-size:16px}#bar{gap:6px 10px;padding:8px 10px}button.b{padding:4px 8px}}
+</style></head><body>
+<div id="app">
+<nav id="steps"></nav><div id="main">
+<div id="view">
+<div id="labels"><svg id="leads"></svg></div>
+<div id="head"><h1>보습제를 믿을 수 있게 비교하는 측정 절차</h1><div id="status"></div>
+<div id="nums"><div><span>측정면 힘</span><div class="val" id="f"></div></div><div><span>스프링 눌림</span><div class="val" id="x"></div></div><div><span>면 각도</span><div class="val" id="a"></div></div></div></div>
+<div id="desc">이름표를 누르면 그 부품이 하는 일이 나옵니다. 화면은 끌어서 돌릴 수 있습니다.</div>
+<div id="cap"><b id="ct"></b><p id="cx"></p><div id="pg"><i></i></div></div>
+<div id="note">제안 절차의 모의 화면 (아직 해 보지 않음)</div>
+</div>
+<aside id="panel"></aside></div>
+<div id="bar">
+<div class="box"><button class="b" id="demo">▶ 자동 시연</button></div>
+<div class="box dv"><span>대는 방식</span><button class="b" id="mHand">손으로만</button><button class="b on" id="mDev">장치 사용</button></div>
+<div class="box dv"><label><span>누르는 힘 <b id="pv"></b></span><input id="push" type="range" min="0" max="100" value="0"></label></div>
+<div class="box dv"><label><span>손의 기울기 <b id="tv"></b></span><input id="tilt" type="range" min="-18" max="18" value="0"></label></div>
+<div class="box dv"><span>피부 표면</span><button class="b" id="water">물기 뿌리기</button><button class="b" id="wipe">닦기</button></div>
+<div class="box dv"><span>보기</span><button class="b on" id="cut">단면</button><button class="b" id="explode">분해</button><button class="b" id="home">시점 원위치</button></div>
+</div></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+const $=id=>document.getElementById(id), view=$('view');
+const K=0.5, XMAX=4;            // 설계 예시값: 0.5 N/mm, 4 mm -> 2.0 N
+const S={dev:true,push:0,tilt:0,wet:false,cut:true,ex:0,exT:0,sel:null};
+
+const R=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));view.prepend(R.domElement);
+const scene=new THREE.Scene(), cam=new THREE.PerspectiveCamera(35,1,.1,200);
+cam.position.set(5,13,31);
+const ctl=new OrbitControls(cam,R.domElement);ctl.target.set(0,1.4,0);ctl.enablePan=false;ctl.enableZoom=false;
+ctl.minAzimuthAngle=-1;ctl.maxAzimuthAngle=1;ctl.minPolarAngle=.8;ctl.maxPolarAngle=1.5;ctl.update();ctl.saveState();
+scene.add(new THREE.HemisphereLight(0xffffff,0x8899aa,1.6));
+const sun=new THREE.DirectionalLight(0xffffff,1.6);sun.position.set(6,12,8);scene.add(sun);
+const mat=(c,o={})=>new THREE.MeshLambertMaterial({color:c,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1,...Object.fromEntries(Object.entries(o).filter(([k])=>k!=='roughness'&&k!=='metalness'))});
+const lineM=new THREE.LineBasicMaterial({color:0x14171b});
+const edge=(e)=>{for(const c of [...e.children])if(c.isLineSegments){c.geometry.dispose();e.remove(c)}e.add(new THREE.LineSegments(new THREE.EdgesGeometry(e.geometry,25),lineM))};
+const mesh=(g,m,p,y=0)=>{const e=new THREE.Mesh(g,m);e.position.y=y;p.add(e);return e};
+
+// 팔: 윗면이 y=0
+const arm=mesh(new THREE.CapsuleGeometry(3,11,12,48),mat(0xf1e3d6,{roughness:.8}),scene,-3);
+arm.rotation.z=Math.PI/2;
+const drops=new THREE.Group();scene.add(drops);
+const dm=mat(0x4aa8ff,{transparent:true,opacity:.7,roughness:.05});
+for(let i=0;i<60;i++){const r=.07+(i%5)*.025,a=i*2.4,d=.25*Math.sqrt(i);
+ const x=Math.cos(a)*d*.5,z=Math.sin(a)*d;const e=mesh(new THREE.SphereGeometry(r,10,8),dm,drops,Math.sqrt(9-z*z)-3+.02);e.position.x=x;e.position.z=z;e.scale.y=.55}
+
+// 장치 (1 단위 = 4 mm)
+const tool=new THREE.Group();scene.add(tool);
+const groups={}; const P=(n)=>{const g=new THREE.Group();tool.add(g);groups[n]=g;return g};
+const shellM=mat(0xaeb8c2,{transparent:true,opacity:.75}), ringM=mat(0xd9822b), springM=mat(0xe6c454),
+ plM=mat(0x4f86b8), ballM=mat(0xf2f0ea), faceM=mat(0x23272d), swM=mat(0xc8453a);
+const shell=P('몸통'), stop=P('멈춤 턱'), spring=P('스프링'), sw=P('스위치'), plunger=P('측정부'), joint=P('볼 조인트');
+const tubes=[];
+function tube(g,m,ri,ro,y0,y1){const pts=[[ri,y0],[ro,y0],[ro,y1],[ri,y1],[ri,y0]].map(a=>new THREE.Vector2(...a));
+ const e=mesh(new THREE.LatheGeometry(pts,48),m,g);tubes.push({e,pts});return e}
+tube(shell,shellM,1.55,1.85,.5,5.6); tube(shell,shellM,0,1.85,5.6,6.0);
+tube(stop,ringM,1.55,2.3,0,.5);
+class Helix extends THREE.Curve{getPoint(t,v=new THREE.Vector3()){const a=t*Math.PI*14;return v.set(Math.cos(a)*.85,t,Math.sin(a)*.85)}}
+const coil=mesh(new THREE.TubeGeometry(new Helix(),300,.075,8),springM,spring);
+const body=mesh(new THREE.CylinderGeometry(.55,.55,1.6,32),plM,plunger);
+const collar=mesh(new THREE.CylinderGeometry(1.2,1.2,.3,40),plM,plunger);
+const pin=mesh(new THREE.CylinderGeometry(.14,.14,.9,16),plM,plunger);
+const ball=mesh(new THREE.SphereGeometry(.42,32,24),ballM,joint);
+const facePivot=new THREE.Group();joint.add(facePivot);
+mesh(new THREE.CylinderGeometry(1.15,1.15,.28,48),faceM,facePivot,-.36);
+for(const r of[.3,.6,.9]){const t=mesh(new THREE.TorusGeometry(r,.035,8,64),mat(0xd9a441,{metalness:.8}),facePivot,-.505);t.rotation.x=Math.PI/2}
+mesh(new THREE.BoxGeometry(1,.45,1),mat(0x2b333c),sw,5.38);
+const btn=mesh(new THREE.CylinderGeometry(.16,.16,.3,16),swM,sw,5.02);
+const ledM=mat(0x777777,{emissive:0x000000});mesh(new THREE.SphereGeometry(.28,20,16),ledM,sw,6.15);
+
+const info={'몸통':'손으로 잡는 바깥 통입니다. 안의 스프링과 측정부가 위아래로만 움직이게 안내합니다.',
+'멈춤 턱':'피부 둘레에 먼저 닿아 더 내려가지 못하게 막습니다. 그래서 손에 힘을 더 줘도 스프링 눌림은 4 mm에서 멈추고, 남는 힘은 턱이 받습니다.',
+'스프링':'눌린 길이에 비례해 힘을 냅니다(F = kx). 예시 설계값은 k = 0.5 N/mm, 4 mm 눌림에서 2.0 N입니다.',
+'측정부':'스프링에 밀려 피부에 닿는 부분입니다. 손의 힘이 직접 가지 않고 스프링의 힘이 갑니다.',
+'볼 조인트':'장치를 조금 기울여 대도 측정면이 피부에 평평하게 맞춰지도록 돌아갑니다. 끝까지 누르면 멈춤 턱이 피부에 맞춰져 몸통도 바로 섭니다.',
+'스위치':'끝까지 눌렸을 때만 켜집니다. 덜 눌린 상태의 값은 기록하지 않습니다. 물기 감지는 추가로 필요한 아이디어이며 감지 방법은 아직 정하지 않았습니다.'};
+const COL={'몸통':'#aeb8c2','멈춤 턱':'#f0953a','스프링':'#e6c454','측정부':'#6fa8dc','볼 조인트':'#f2f0ea','스위치':'#ef6a5e'};
+// 이름표: [부품 안의 기준점, 왼쪽(-1)/오른쪽(1)]
+const TAG={'스위치':[[-.5,5.4,0],-1],'스프링':[[-.85,null,0],-1],'볼 조인트':[[-.4,null,0],-1],'몸통':[[1.85,4.4,0],1],'측정부':[[1.2,null,0],1],'멈춤 턱':[[2.3,.25,0],1]};
+const tags={};
+for(const n in TAG){const t=document.createElement('button');t.className='tag';t.textContent=n;t.style.color=COL[n];
+ t.onclick=()=>{S.sel=S.sel===n?null:n;for(const k in tags){tags[k].classList.toggle('on',k===S.sel);tags[k].style.color=k===S.sel?'#1c2025':COL[k]}
+ stopDemo();$('desc').textContent=S.sel?n+' · '+info[n]:'';highlight()};$('labels').appendChild(t);tags[n]=t}
+const V=new THREE.Vector3();
+const SLOT={'스위치':.34,'스프링':.53,'볼 조인트':.72,'몸통':.38,'측정부':.56,'멈춤 턱':.74};
+function labels(){
+ const w=view.clientWidth,h=view.clientHeight;let lines='';
+ for(const n in TAG){const [[px,py],side]=TAG[n];
+  const vis=step===4&&groups[n].visible&&!job;tags[n].style.display=vis?'':'none';if(!vis)continue;
+  if(n==='볼 조인트')ball.localToWorld(V.set(px,0,0));
+  else if(n==='측정부')collar.localToWorld(V.set(px,0,0));
+  else if(n==='스프링')tool.localToWorld(V.set(px,spring.position.y+(4.85-spring.position.y)*.55,0));
+  else groups[n].localToWorld(V.set(px,py,0));
+  V.project(cam);const ax=(V.x+1)*w/2,ay=(1-V.y)*h/2;
+  const tw=tags[n].offsetWidth,ly=Math.round(h*SLOT[n]);
+  const lx=Math.round(Math.max(8,Math.min(w-8-tw,w/2+side*Math.min(290,w*.34)-(side<0?tw:0))));
+  tags[n].style.left=lx+'px';tags[n].style.top=ly+'px';
+  lines+=`<polyline points="${side<0?lx+tw:lx},${ly+14} ${ax},${ay}" fill="none" stroke="${COL[n]}" stroke-width="1"/><circle cx="${ax}" cy="${ay}" r="3" fill="${COL[n]}"/>`;}
+ $('leads').innerHTML=lines;
+}
+
+const C={push:0,tilt:0,m:1,down:0};   // 화면값. m: 0=손으로만, 1=장치
+ 
+const clamp=v=>Math.min(Math.max(v,0),1);
+function state(){
+ const h=C.push/100*5;                        // 손이 누르는 힘 0~5 N
+ const depth=clamp(h/(K*XMAX)), u=clamp((C.down-.65)/.35), align=u*u*(3-2*u);
+ const x=C.m*depth*XMAX;                      // 스프링 눌림 mm
+ const F=S.dev?Math.min(h,K*XMAX):h;
+ const rot=C.tilt*(1-C.m*depth);              // 몸통 각도
+ const face=C.tilt*(1-C.m*align);             // 측정면 각도
+ return {h,x,F,rot,face,full:S.dev&&C.m>.99&&depth>=.999};
+}
+function ui(){
+ const s=state();
+ $('pv').textContent=`${s.h.toFixed(1)} N`;$('tv').textContent=`${Math.round(C.tilt)}°`;
+ $('f').textContent=s.F.toFixed(1)+' N';$('x').textContent=S.dev?s.x.toFixed(1)+' mm':'없음';$('a').textContent=Math.round(Math.abs(s.face))+'°';
+ let msg,c='#e9e6df',led=0x777777;
+ if(S.dev){
+  if(!s.full)msg=s.h<.05?'대기':'눌림 부족 — 기록 안 함';
+  else if(S.wet){msg='물기 있음 — 닦고 다시 측정';c='#ff7b6e';led=0xff3030}
+  else{msg='측정값 기록 (2.0 N)';c='#6fe39b';led=0x22dd66}
+ }else msg=s.h<.05?'손 측정':`손 측정: ${s.F.toFixed(1)} N, ${Math.round(Math.abs(s.face))}°`;
+ if(job){msg=job.phase==='move'||job.phase==='lift'?'옮기는 중':s.full?'기록 (2.0 N)':'누르는 중';c=s.full&&job.phase==='press'?'#6fe39b':'#e9e6df'}
+ $('status').textContent=msg;$('status').style.color=c;
+ ledM.color.setHex(led);ledM.emissive.setHex(led===0x777777?0:led);
+ $('mDev').classList.toggle('on',S.dev);$('mHand').classList.toggle('on',!S.dev);
+ $('cut').classList.toggle('on',S.cut);$('explode').classList.toggle('on',S.exT===1);
+ $('water').classList.toggle('on',S.wet);
+ drops.visible=S.wet;
+}
+function cutaway(){                            // 단면을 바꿀 때만 다시 만듦
+ for(const t of tubes){t.e.geometry.dispose();t.e.geometry=S.cut?new THREE.LatheGeometry(t.pts,48,Math.PI/2,Math.PI):new THREE.LatheGeometry(t.pts,48);edge(t.e)}
+ highlight();
+}
+function pose(){
+ const s=state(), e=S.ex, rad=THREE.MathUtils.degToRad;
+ tool.visible=step===4;shell.visible=stop.visible=spring.visible=sw.visible=S.dev;
+ const rot=rad(s.rot), face=rad(s.face), x=s.x/4;   // 1단위 = 4 mm
+ const fy=x-1;                                      // 몸통 기준 측정면 아랫면
+ // 측정면과 멈춤 턱 중 어느 쪽도 피부(y=0)를 뚫지 않는 높이
+ const needFace=-(fy+.5)*Math.cos(rot)+.5*Math.cos(face)+1.16*Math.abs(Math.sin(face));
+ const needRing=S.dev?2.31*Math.abs(Math.sin(rot)):0;
+ tool.position.y=(C.down<.01?1.5:0)*0+Math.max(needFace,needRing)+1.5*(1-C.down*C.down*(3-2*C.down))+e*.7;
+ tool.rotation.z=rot;
+ joint.position.y=fy+.5-e*1.2; facePivot.rotation.z=face-rot;
+ plunger.position.y=fy+1.1+e*.9; pin.position.y=-.55; body.position.y=.55; collar.position.y=1.4;
+ const bottom=fy+2.65, top=4.85;
+ spring.position.y=bottom+e*2.0; coil.scale.y=top-bottom;
+ btn.position.y=(s.full?5.13:4.99);
+ shell.position.x=e*4.2; stop.position.set(-e*4.2,0,0); sw.position.y=e*1.8;
+}
+for(const n in groups)groups[n].traverse(o=>{if(o.isMesh&&o!==coil&&o.geometry.type!=='TorusGeometry')edge(o)});
+const clones=new Map();
+function highlight(){for(const n in groups)groups[n].traverse(o=>{if(!o.isMesh)return;
+ o.children.forEach(l=>l.visible=!(S.sel&&S.sel!==n));
+ if(!o.userData.base)o.userData.base=o.material;
+ if(o.userData.base===ledM)return;
+ if(S.sel&&S.sel!==n){let m=clones.get(o.userData.base);if(!m){m=o.userData.base.clone();m.transparent=true;m.opacity=.15;m.depthWrite=false;clones.set(o.userData.base,m)}o.material=m}
+ else o.material=o.userData.base})}
+
+
+const set=(o)=>{Object.assign(S,o);$('push').value=S.push;$('tilt').value=S.tilt};
+// 구역, 바르는 막, 천, 측정점
+const ZX=[-3.8,0,3.8], NAME=['미도포','로션','오이'], ZC=['#b9b2a6','#f7f7f2','#8fd07c'];
+const arc=(r,len,w,m)=>{const e=new THREE.Mesh(new THREE.CylinderGeometry(r,r,w,48,1,true,Math.PI/2-len/2,len),m);e.rotation.z=Math.PI/2;e.position.y=-3;scene.add(e);return e};
+const flat=(c,o)=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,depthWrite:false,side:THREE.DoubleSide});
+const zones=[0,1,2].map(()=>({m:arc(3.015,1.5,3.4,flat('#ffffff',0)),f:arc(3.03,1.1,2.6,flat('#ffffff',0))}));
+const zl=[0,1,2].map(()=>{const d=document.createElement('div');d.className='tag';d.style.pointerEvents='none';$('view').appendChild(d);return d});
+const cloth=new THREE.Mesh(new THREE.BoxGeometry(1.4,.35,3.6),new THREE.MeshLambertMaterial({color:0x6f9fd8}));scene.add(cloth);cloth.visible=false;
+const dots=new THREE.Group();scene.add(dots);
+let order=[0,1,2], step=0, applied=false, wiped=false, wipeT=-1, toolX=0, seq=[], sub=true, done=0;
+const RULE=[
+ ['환경','측정하는 방의 온도와 습도를 적고, 정한 시간 동안 앉아 있다가 시작한다.','날이나 방이 달라서 생긴 변화를 보습제 때문이라고 볼 수 있다.'],
+ ['부위','같은 크기의 구역 세 곳을 표시하고, 사람마다 로션·오이·미도포의 자리를 바꾼다.','팔의 위치마다 원래 다른 값을 제품 차이로 볼 수 있다.'],
+ ['바르기','구역마다 같은 양을 바르고, 같은 시간을 기다린다.','많이 바르거나 늦게 잰 쪽이 유리하거나 불리해질 수 있다.'],
+ ['닦기','같은 천으로 같은 횟수만큼 닦고, 정한 시간 뒤에 잰다.','피부가 머금은 수분이 아니라 겉에 남은 물기를 잴 수 있다.'],
+ ['재기','보조 장치로 비슷한 힘과 각도로 대고, 구역마다 세 번 재서 평균을 낸다.','누르는 힘, 각도, 한 번의 우연한 값이 결과를 바꿀 수 있다.'],
+ ['비교','바른 곳의 변화에서 미도포 구역의 변화를 뺀다.','아무것도 안 발라도 생기는 변화가 결과에 섞인다.']];
+const keep=RULE.map(()=>true), env={t:'',h:''};
+// 지난 실험 수분값(%): [바르기 전, 닦은 후] × [미도포, 로션, 오이]
+const DATA=[[[33.9,28.7,29.5],[18.7,27.4,26.6]],[[22.4,21.9,21.4],[20.9,35.1,34.8]],[[19.2,19.2,19.3],[20.5,33.8,35.4]]];
+const sg=v=>(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(1);
+function table(){
+ const rows=DATA.map(([a,b])=>a.map((v,i)=>Math.round((b[i]-v)*10)/10));
+ const val=r=>sub?[r[1]-r[0],r[2]-r[0]]:r;
+ const head=sub?['로션','오이']:NAME, v=rows.map(val);
+ return `<table><tr><th>학생</th>${head.map(h=>`<th>${h}</th>`).join('')}</tr>`+v.map((r,i)=>`<tr><td>${i+1}</td>${r.map(x=>`<td>${sg(x)}</td>`).join('')}</tr>`).join('')+
+ `<tr><th>평균</th>${head.map((_,j)=>`<th>${sg(v.reduce((s,r)=>s+r[j],0)/3)}</th>`).join('')}</tr></table>`}
+function panel(){
+ const [n,rule,bad]=RULE[step];
+ let h=`<h2>${'①②③④⑤⑥'[step]} ${n}</h2><p>${rule}</p><label><input type="checkbox" id="keep" ${keep[step]?'checked':''}>이 규칙 지키기</label>`;
+ if(!keep[step])h+=`<p class="if">안 지키면: ${bad}</p>`;
+ if(step===0)h+=`<p>온도 <input type="number" id="et" value="${env.t}"> ℃<br>습도 <input type="number" id="eh" value="${env.h}"> %</p><small>잴 때 직접 적는 칸</small>`;
+ if(step===1)h+=`<button class="b" id="swap">자리 바꾸기</button>`;
+ if(step===2)h+=`<button class="b" id="apply">바르기</button>`;
+ if(step===3)h+=`<button class="b" id="doWipe">닦기</button>`;
+ if(step===4)h+=`<button class="b" id="run">세 구역 차례로 재기</button><div id="rec" style="margin-top:10px">${record()}</div><small>표시된 값은 누른 힘(설계 예시값). 수분값은 측정기가 읽는 것이라 여기서는 나오지 않음</small>`;
+ if(step===5){
+  const left=RULE.map((r,i)=>keep[i]?null:r[0]).filter(Boolean);
+  h+=`<p><button class="b ${sub?'':'on'}" id="raw">그냥 변화</button> <button class="b ${sub?'on':''}" id="adj">미도포 변화 빼기</button></p>`+table()+
+  `<small>지난 실험의 수분값(닦은 후 − 바르기 전, %p). 3명, 한 번씩 측정. 이 새 절차로 잰 값이 아님.</small><p class="${left.length?'if':''}" style="margin-top:12px">${left.length?'끈 규칙: '+left.join(', ')+' → 이 부분은 결과를 설명할 수 없다.':'규칙을 모두 지켜도 인원이 적으면 결론은 내리기 어렵다.'}</p>`}
+ $('panel').innerHTML=h;
+ $('keep').onchange=e=>{stopDemo();keep[step]=e.target.checked;panel();nav()};
+ const on=(id,f)=>{if($(id))$(id).onclick=()=>{stopDemo();f()}};
+ if($('et')){$('et').oninput=e=>env.t=e.target.value;$('eh').oninput=e=>env.h=e.target.value}
+ on('swap',swap);on('apply',()=>applied=true);on('doWipe',wipe);on('run',measure);
+ on('raw',()=>{sub=false;panel()});on('adj',()=>{sub=true;panel()});
+}
+function nav(){$('steps').innerHTML='';RULE.forEach((r,i)=>{const b=document.createElement('button');b.className='b'+(i===step?' on':'');b.textContent=`${'①②③④⑤⑥'[i]} ${r[0]}${keep[i]?'':' ✕'}`;b.onclick=()=>{stopDemo();go(i)};$('steps').appendChild(b)})}
+const swap=()=>order.push(order.shift());
+let job=null;
+function wipe(){applied=true;wipeT=0}
+function stopSeq(){job=null}
+const PTS=[];ZX.forEach((x,z)=>[-.8,0,.8].forEach(k=>PTS.push([x+k,z])));
+function measure(){
+ dots.clear();done=0;set({push:0,dev:true,wet:false,tilt:6});job={i:0,phase:'move',hold:0};panel();
+}
+function stepJob(dt){
+ if(!job)return;
+ const [x,z]=PTS[job.i];
+ if(job.phase==='move'){toolX=x;if(Math.abs(tool.position.x-x)<.01){set({push:90});job.phase='press'}}
+ else if(job.phase==='press'){if(state().full&&C.push>=89){job.hold+=dt;if(job.hold>.35){
+   done++;const d=new THREE.Mesh(new THREE.SphereGeometry(.16,12,8),new THREE.MeshBasicMaterial({color:0x1f3a93}));d.position.set(x,.05,0);dots.add(d);
+   if($('rec'))$('rec').innerHTML=record();set({push:0});job.phase='lift'}}}
+ else if(C.push<.01&&C.down<.01){job.i++;job.hold=0;if(job.i>=PTS.length)job=null;else job.phase='move'}
+}
+const record=()=>{const pos=[0,1,2].map(p=>order.indexOf(p));
+ return `<table><tr><th>구역</th><th>1</th><th>2</th><th>3</th></tr>`+[0,1,2].map(i=>`<tr><td>${NAME[i]}</td>${[0,1,2].map(k=>`<td>${pos[i]*3+k<done?'2.0 N ✓':'·'}</td>`).join('')}</tr>`).join('')+'</table>'};
+function go(i){
+ step=i;stopSeq();set({push:0,tilt:0,wet:false,dev:true,exT:0});clearSel();wipeT=-1;cloth.visible=false;
+ if(i<2){applied=false;wiped=false}else if(i>3){applied=true;wiped=true}else if(i===2){applied=false;wiped=false}else{applied=true;wiped=false}
+ if(i===4){toolX=PTS[0][0];tool.position.x=toolX}else{dots.clear();done=0}
+ $('bar').querySelectorAll('.dv').forEach(e=>e.style.display=i===4?'':'none');$('nums').style.visibility=$('status').style.visibility=i===4?'visible':'hidden';
+ nav();panel();
+}
+function stopDemo(){timers.forEach(clearTimeout);timers=[];running=false;$('cap').style.display='none';$('desc').style.display='';$('note').style.display='';$('demo').textContent='▶ 자동 시연'}
+let timers=[],running=false,sc=0;
+function clearSel(){S.sel=null;for(const k in tags){tags[k].classList.remove('on');tags[k].style.color=COL[k]}highlight();$('desc').textContent=''}
+$('push').oninput=e=>{stopDemo();stopSeq();set({push:+e.target.value})};
+$('tilt').oninput=e=>{stopDemo();stopSeq();set({tilt:+e.target.value})};
+$('mHand').onclick=()=>{stopDemo();stopSeq();set({dev:false,sel:null})};$('mDev').onclick=()=>{stopDemo();set({dev:true})};
+$('water').onclick=()=>{stopDemo();set({wet:true})};$('wipe').onclick=()=>{stopDemo();set({wet:false})};
+$('cut').onclick=()=>{stopDemo();S.cut=!S.cut;cutaway()};
+$('explode').onclick=()=>{stopDemo();set({exT:S.exT?0:1})};
+$('home').onclick=()=>ctl.reset();
+// 자동 시연: 절차 순서대로. [제목, 단계, 설명, 시작할 때 할 일, 중간에 할 일, 길이(초)]
+const SCENES=[
+ ['우리가 겪은 문제',5,'아무것도 안 바른 곳도 값이 변했습니다. 학생 1은 15.2%p 떨어졌습니다.',()=>{sub=false;panel()},null,14],
+ ['① 환경을 맞춘다',0,'온도와 습도를 적고, 정한 시간 동안 안정한 뒤 시작합니다.',null,null,11],
+ ['② 자리를 바꿔 가며',1,'미도포, 로션, 오이의 위치를 사람마다 바꿉니다.',null,[[3,swap],[6,swap]],11],
+ ['③ 같은 양, 같은 시간',2,'바르는 양과 기다리는 시간을 똑같이 맞춥니다.',null,[[1.5,()=>applied=true]],10],
+ ['④ 같은 방식으로 닦기',3,'같은 천, 같은 횟수, 닦은 뒤 같은 시간에 잽니다.',null,[[2,wipe]],10],
+ ['⑤ 같은 방식으로 재기',4,'센서를 비슷한 힘과 각도로 대 주는 보조 장치로, 구역마다 세 번 잽니다.',measure,null,8],
+ ['⑥ 미도포 변화를 빼고 비교',5,'빼고 보면 세 학생이 비슷합니다. 평균은 로션 +14.0, 오이 +14.0%p입니다.',()=>{sub=false;panel()},[[4,()=>{sub=true;panel()}]],15],
+ ['아직 남은 것',5,'3명을 한 번씩 잰 값이라 결론은 아닙니다. 이 절차대로 다시 재는 것이 다음 과제입니다.',()=>{sub=true;panel()},null,12]];
+function play(i){
+ timers.forEach(clearTimeout);timers=[];sc=i;running=true;$('demo').textContent='■ 시연 정지';
+ const [title,st,text,first,later,len]=SCENES[i];
+ go(st);if(first)first();
+ $('cap').style.display='block';$('desc').style.display='none';$('note').style.display='none';
+ $('ct').textContent=title;$('cx').textContent=text;$('pg').firstChild.style.width=(i+1)/SCENES.length*100+'%';
+ for(const [t,f] of later||[])timers.push(setTimeout(f,t*1000));
+ const next=()=>{if(job){timers.push(setTimeout(next,500));return}
+  if(i<SCENES.length-1)play(i+1);else stopDemo()};
+ timers.push(setTimeout(next,len*1000));
+}
+$('demo').onclick=()=>{if(running){stopDemo();stopSeq();set({push:0})}else{keep.fill(true);order=[0,1,2];sub=true;ctl.reset();play(0)}};
+function proc(dt){
+ toolX=toolX||0;const dx=toolX-tool.position.x;
+ if(C.push<1)tool.position.x+=Math.sign(dx)*Math.min(Math.abs(dx),12*dt);
+ drops.position.x=tool.position.x;
+ if(wipeT>=0){wipeT+=dt/3;cloth.visible=wipeT<1;const x=-7.6+15.2*Math.min(wipeT,1);cloth.position.set(x,.3,0);if(wipeT>=1){wiped=true;wipeT=-1}}
+ const cx=cloth.visible?cloth.position.x:(wiped?99:-99);
+ zones.forEach((z,i)=>{const p=order.indexOf(i);      // 구역 i가 놓인 자리 p
+  for(const m of[z.m,z.f])m.position.x=ZX[p];
+  z.m.material.color.set(ZC[i]);z.m.material.opacity=step>0?.55:0;
+  const gone=ZX[p]<cx;z.f.material.color.set(i===2?'#b9f0a4':'#ffffff');
+  const want=applied&&i>0?(gone?.12:.85):0;z.f.material.opacity+=(want-z.f.material.opacity)*(1-Math.exp(-dt/.35));
+  V.set(ZX[p],-1.1,3.1).project(cam);const l=zl[i];l.textContent=NAME[i];l.style.display=step>0?'':'none';
+  l.style.left=((V.x+1)*view.clientWidth/2-l.offsetWidth/2)+'px';l.style.top=((1-V.y)*view.clientHeight/2+10)+'px';l.style.color=ZC[i]});
+}
+function size(){const w=view.clientWidth,h=view.clientHeight;R.setSize(w,h,false);R.domElement.style.width=w+'px';R.domElement.style.height=h+'px';cam.aspect=w/h;cam.fov=Math.max(30,2*Math.atan(9.5/(33*w/h))*180/Math.PI);cam.updateProjectionMatrix()}
+new ResizeObserver(size).observe(view);size();cutaway();go(0);
+window.__pose=()=>[tool.position.y,tool.rotation.z,facePivot.rotation.z,C.push,C.tilt];
+window.__st=()=>[step,done,!!job,state().full,tool.position.x,C.down];window.__chk=()=>{let m=9;const v=new THREE.Vector3();tool.traverse(o=>{if(!o.isMesh)return;for(let p=o;p!==tool;p=p.parent)if(!p.visible)return;const a=o.geometry.attributes.position;for(let i=0;i<a.count;i++){v.fromBufferAttribute(a,i);o.localToWorld(v);const sy=Math.abs(v.z)<3?Math.sqrt(9-v.z*v.z)-3:-3;m=Math.min(m,v.y-sy)}});return m};
+let last=performance.now();
+R.setAnimationLoop(now=>{
+ const dt=Math.min(Math.max((now-last)/1000,0),.1);last=now;
+ // 순서: 내려와서 닿은 뒤에 누르고, 힘을 다 뺀 뒤에 뗌. 모두 일정한 속도
+ const toward=(c,t,v)=>c+Math.sign(t-c)*Math.min(Math.abs(t-c),v*dt*(job?2.5:1));
+ const contact=S.push>0||C.push>0;
+ C.down=toward(C.down,contact?1:0,1.1);
+ C.push=toward(C.push,C.down>=1?S.push:(S.push>0?C.push:0),55);
+ C.tilt=toward(C.tilt,S.tilt,18);C.m=S.dev?1:0;
+ S.ex+=(S.exT-S.ex)*(1-Math.exp(-dt/.25));
+ const z=1-.26*S.ex; if(Math.abs(cam.zoom-z)>.001){cam.zoom=z;cam.updateProjectionMatrix()}   // 분해하면 화면을 물러서 잡음
+ ui();pose();proc(dt);stepJob(dt);ctl.update();scene.updateMatrixWorld();R.render(scene,cam);labels()});
+</script></body></html>
