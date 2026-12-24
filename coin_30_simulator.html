@@ -339,7 +339,7 @@ const table=()=>{const[x,W,H]=fit(cv);coins.forEach(c=>{const e=calm?1:.14;for(c
 
 /* ---- 지도 ---- */
 const col=v=>{const mix=(a,b,t)=>'rgb('+a.map((q,i)=>Math.round(q+(b[i]-q)*t))+')',c=(t)=>Math.max(0,Math.min(1,t));return v<BASE?mix([92,112,103],[205,214,209],c((v-20)/(BASE-20))):v<37?mix([253,241,207],[249,213,114],c((v-BASE)/6)):mix([249,205,80],[214,140,0],c((v-37)/3.6))};
-const hill=()=>{const[x,W,H]=fit(cv),S=Math.min(W*.57,H*.68),cx=W/2,cy=H*.62,cy_=Math.cos(yaw),sy=Math.sin(yaw),t=.5,zs=S*.022;
+const hill=()=>{const[x,W,H]=fit(cv),S=Math.min(W*.57,H*(W<560?.56:.6)),cx=W/2,cy=H*(W<560?.635:.67),cy_=Math.cos(yaw),sy=Math.sin(yaw),t=.5,zs=S*.022;
  const pr=(i,j,v)=>{const u=i/16-.5,w=j/18-.5,a=u*cy_-w*sy,b=u*sy+w*cy_;return[cx+a*S,cy+b*S*t-(v-20)*zs*.87+S*.02,b]};
  const at=(i,j)=>G[i*19+j]/10,q=[];x.fillStyle='rgba(255,255,255,.07)';x.beginPath();[[0,0],[16,0],[16,18],[0,18]].forEach(([i,j],n)=>{const z=pr(i,j,15);x[n?'lineTo':'moveTo'](z[0],z[1])});x.fill();
  for(let i=0;i<16;i++)for(let j=0;j<18;j++){const c=[[i,j],[i+1,j],[i+1,j+1],[i,j+1]].map(([a,b])=>pr(a,b,at(a,b)));q.push([(c[0][2]+c[2][2])/2,c,(at(i,j)+at(i+1,j)+at(i+1,j+1)+at(i,j+1))/4,i,j])}
@@ -351,7 +351,8 @@ const hill=()=>{const[x,W,H]=fit(cv),S=Math.min(W*.57,H*.68),cx=W/2,cy=H*.62,cy_
  const j=front([8,18],[8,0])?18:0,i=front([16,9],[0,9])?16:0;ax([[1.6,j],[8,j],[14.4,j]],['2번','예선 횟수','18번']);ax([[i,1.8],[i,9],[i,16.2]],['2개','결선 동전','20개']);
  const tag=(t,X,Y_,bg,fg)=>{x.fillStyle=bg;x.beginPath();x.arc(X,Y_,fs*.95,0,7);x.fill();x.fillStyle=fg;x.font=`700 ${fs}px ${FN}`;x.textAlign='center';x.fillText(t,X,Y_+1)};
  Object.entries(PRE).forEach(([n,[a,k]])=>{const g=pr(a-2,k-2,at(a-2,k-2)),h=S*.075;x.strokeStyle=K;x.lineWidth=3;x.beginPath();x.moveTo(g[0],g[1]);x.lineTo(g[0],g[1]-h);x.stroke();tag(n,g[0],g[1]-h-fs*.6,K,'#fff')});
- const key=(n,t,X,y,bg,fg)=>{tag(n,X,y,bg,fg);x.fillStyle='#fff';x.textAlign='left';x.fillText(t,X+fs*1.4,y+1);x.textAlign='center'};if(W<560){key('A','검은 선, 31%',fs*1.9,H-fs*1.3,K,'#fff');key('E','지도 밖, 45%',W/2+fs*1.4,H-fs*1.3,Y,K)}else{key('A','검은 선, 31% 높이',fs*1.9,H-fs*4.2,K,'#fff');key('E','다섯 번 나눠서 지도 밖, 45%',fs*1.9,H-fs*1.8,Y,K)}
+ const top=[[0,0],[16,0],[16,18],[0,18]].map(([i,j])=>pr(i,j,45));x.strokeStyle=Y;x.lineWidth=3;x.setLineDash([9,7]);x.beginPath();const m=top.reduce((a,z,n)=>z[1]<top[a][1]?n:a,0);[m+3,m,m+1].forEach((n,q)=>x[q?'lineTo':'moveTo'](top[n%4][0],top[n%4][1]));x.stroke();x.setLineDash([]);const e=top[(m+1)%4][0]>top[(m+3)%4][0]?top[(m+1)%4]:top[(m+3)%4];tag('E',e[0],e[1],Y,K);
+ const key=(n,t,X,y,bg,fg)=>{tag(n,X,y,bg,fg);x.fillStyle='#fff';x.textAlign='left';x.fillText(t,X+fs*1.4,y+1);x.textAlign='center'};if(W<560){key('A','검은 선, 31%',fs*1.9,H-fs*1.3,K,'#fff');key('E','노란 선, 45%',W/2+fs*1.4,H-fs*1.3,Y,K)}else{key('A','검은 선, 31% 높이',fs*1.9,H-fs*4.2,K,'#fff');key('E','노란 선, 45% 높이',fs*1.9,H-fs*1.8,Y,K)}
  const pins=tries.filter(z=>z.k&&!PRE[z.who]);pins.forEach((z,n)=>{const g=pr(z.a-2,z.k-2,at(z.a-2,z.k-2)),h=S*(.1+.075*(n%3)),tx=z.who;x.strokeStyle='#fff';x.lineWidth=3;x.beginPath();x.moveTo(g[0],g[1]);x.lineTo(g[0],g[1]-h);x.stroke();x.font=`700 ${fs}px ${FN}`;const w=x.measureText(tx).width+18;x.fillStyle=R;x.fillRect(g[0]-w/2,g[1]-h-fs*1.6,w,fs*1.7);x.fillStyle='#fff';x.fillText(tx,g[0],g[1]-h-fs*.72)})};
 
 /* ---- 한 판 ---- */
